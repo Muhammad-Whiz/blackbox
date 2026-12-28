@@ -1,5 +1,12 @@
 # Owner Build Runbook — first real Chromium build in ≤ 30 minutes of human time
 
+> **SUPERSEDED (2026-12-28).** The owner moved the project to the **zero-cost
+> own-hardware plan** — see [FREE_BUILD_RUNBOOK.md](../../FREE_BUILD_RUNBOOK.md)
+> (root) and [FLEET_PLAN.md](FLEET_PLAN.md). The paid Hetzner path below is
+> retired and kept only for reference. `tools/host/provision_build_host.sh`
+> still refuses to run unless someone explicitly exports
+> `MRSEARCHY_BUDGET_APPROVED=1`, and that flag is no longer set anywhere.
+
 **Status:** 2026-12-25 — the owner approved starting the build ("go now and start
 building"). No money has been spent: the sandbox executing the project holds no
 cloud credentials, so the provisioning step is owner-executed by design. This

@@ -8,8 +8,12 @@ name: Chromium product build
 #   minimums, so this job targets SELF-HOSTED runners labeled [chromium-build].
 #   It will sit queued until such a runner is attached — this is the known,
 #   documented blocker for the first compiled product binary (Milestone 1).
+#   NOTE (2026-12-28, FREE_BUILD_RUNBOOK §11): the self-hosted job timeout is
+#   2880 min (48 h), not the 360 min default — the first cold build on the
+#   owner's 8 GB own-hardware machine is expected to take 16-30 h.
 #
-# Trigger: manual only (workflow_dispatch), never on push.
+# Trigger: manual only (workflow_dispatch), never on push — the owner's
+# "Run workflow" click is the build approval gate.
 
 on:
   workflow_dispatch:
@@ -39,7 +43,9 @@ jobs:
     name: Chromium fetch + product build (self-hosted)
     # Requires a self-hosted runner carrying BOTH labels below.
     runs-on: [self-hosted, chromium-build]
-    timeout-minutes: 360
+    # 48 h: a first cold Chromium build on 8 GB own hardware runs 16-30 h.
+    # The 360-minute default would kill it mid-link.
+    timeout-minutes: 2880
     steps:
       - uses: actions/checkout@v4
 

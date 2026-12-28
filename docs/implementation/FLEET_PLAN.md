@@ -1,7 +1,15 @@
 # FLEET_PLAN — the real 12-machine fleet, roles, and honest time estimates
 
+> **Addendum 2026-12-28:** the owner has since reported **~18 additional
+> Windows 10/11 PCs** (fleet total ~25, mostly 8 GB RAM). The Windows/WSL2
+> answer, the cross-platform matrix (Linux/Android/Windows buildable,
+> macOS/iOS need a Mac), and consolidated time estimates are in
+> [FREE_BUILD_RUNBOOK.md §11](../../FREE_BUILD_RUNBOOK.md). The Linux verdicts
+> below remain fully in force. New Windows tooling:
+> `tools/host/audit_fleet.ps1`, `tools/host/setup_wsl_worker.ps1`.
+
 **Status:** 2026-12-26. Supersedes the fleet-size assumptions in
-[FREE_BUILD_RUNBOOK.md](../FREE_BUILD_RUNBOOK.md) §1–§2 (which were written for
+[FREE_BUILD_RUNBOOK.md](../../FREE_BUILD_RUNBOOK.md) §1–§2 (which were written for
 a 26-machine fleet) — this page is the corrected plan for the fleet the owner
 actually reported. The runbook's security model, ranking criteria, decision
 gate (§9) and risks (§10) remain fully in force; nothing in it is modified.

@@ -1,4 +1,4 @@
-# FREE_BUILD_RUNBOOK — building Blackbox on your own 26 machines, €0
+# FREE_BUILD_RUNBOOK — building Blackbox on your own machines, €0
 
 **Status: 2026-12-26 — owner approved the PREPARATION phase. No compilation
 has been started.** This runbook replaces the paid-cloud path: nothing here
@@ -6,6 +6,12 @@ costs money, no cloud account is needed, and
 [OWNER_BUILD_RUNBOOK.md](docs/implementation/OWNER_BUILD_RUNBOOK.md) stays in
 the repo untouched for reference only. All new tooling is additive; every
 existing script, workflow and source file is unchanged.
+
+**Revision 2026-12-28 — fleet reality updated (§11):** the fleet is now ~25
+mixed machines, ~18 of them **Windows 10/11 PCs** — the WSL2 path is now
+planned and scripted, the cross-platform matrix (Linux/Android/Windows/
+macOS/iOS) is stated, and the time estimates are consolidated. Everything in
+§0–§10 (main-host ranking, security model, decision gate) remains in force.
 
 ---
 
@@ -219,3 +225,111 @@ added here as a reviewed commit when we get there.
   still powers the machine off — keep it plugged.
 * **Disk near-full**: 500 GB is enough, but the audit's free-space number is
   the authoritative one; machines below 400 GB free are workers, not hosts.
+
+## 11. Revision 2026-12-28 — Windows PCs in the fleet: WSL2, cross-platform, time
+
+Owner-reported reality: **~25 machines total — ~18 Windows 10/11 PCs
+(mostly 8 GB RAM) plus the previously reported Linux machines** (one 8 GB
+Ubuntu-based, ~7 Linux Lite 4 GB). [FLEET_PLAN.md](docs/implementation/FLEET_PLAN.md)
+answered the Linux Lite question (worker/test roles only); this section adds
+the Windows machines.
+
+### 11.1 Can we build on Windows via WSL? Yes — with honest caveats
+
+WSL2 runs a real Ubuntu 24.04 userland, so the standard Linux toolchain and
+`build/bootstrap.sh` work inside it. Requirements and caveats, stated plainly:
+
+* **WSL2 only** (not WSL1): Windows 10 build ≥ 19044 or Windows 11. The new
+  Windows audit script reports each PC's build number.
+* Builds must live in the Linux filesystem (the WSL ext4 disk), **never**
+  under `/mnt/c` — that path is ~10x slower.
+* RAM is shared with the Windows host: `.wslconfig` (written by the setup
+  script) caps WSL at 6 GB on an 8 GB host + 8 GB swap.
+* Expect ~10–25% slower builds than native Linux on the same hardware.
+* For the ONE main host, native Ubuntu still beats WSL2. WSL2 is the right
+  zero-wipe answer: no Windows installation is lost.
+
+New scripted tools (additive, nothing existing modified):
+
+| Script | Machine | What it does |
+|---|---|---|
+| `tools/host/audit_fleet.ps1` | every Windows PC | CPU/RAM/disk type+free space/Windows build/GPU/WSL status → report on Desktop |
+| `tools/host/setup_wsl_worker.ps1` | strongest Windows PC (admin) | enables WSL2, installs Ubuntu 24.04, writes tuned `.wslconfig`, one reboot if needed, idempotent |
+| `tools/host/audit_fleet.sh` | Linux machines (optional) | like `diagnose_host.sh` + Linux Lite Ubuntu-base mapping, WSL detection, readiness verdict |
+
+Audit commands:
+
+```powershell
+# every Windows PC (PowerShell, no admin needed):
+powershell -ExecutionPolicy Bypass -File audit_fleet.ps1
+# then on the PC chosen for the WSL path (admin PowerShell):
+powershell -ExecutionPolicy Bypass -File setup_wsl_worker.ps1
+```
+
+### 11.2 Fleet roles with the Windows machines included
+
+| Machines | Role |
+|---|---|
+| 1 × strongest 8 GB machine | **Main build host** — native Ubuntu 24.04 (recommended) or WSL2 Ubuntu 24.04; carries the runner with label `chromium-build` |
+| 1–2 × strongest 8 GB Windows PCs | **Windows-target builders** (Milestone 2): Chromium for Windows must be built *on Windows* with free Visual Studio 2022 Community + Windows SDK; each needs ~120 GB free disk |
+| ~16 × remaining 8 GB Windows PCs | **Reserve** — optional phase-2 compile-worker experiment (same caveats as §7: helps compile, never link; identical toolchains required) |
+| ~7 × 4 GB (Linux Lite or Windows) | **Test devices only** — cannot compile; will run the finished browser for testing |
+
+### 11.3 Cross-platform matrix — what this fleet can and cannot build
+
+| Target | Free on this fleet? | How |
+|---|---|---|
+| Linux x64 | **Yes — Milestone 1** | main host, `build/bootstrap.sh` (§3, §9) |
+| Android arm64 APK | **Yes — right after M1** | same Linux host, cross-compiled: `gn gen out/Android --args='target_os="android" target_cpu="arm64" is_debug=false symbol_level=0 v8_symbol_level=0'` then `autoninja -C out/Android chrome_public_apk`; NDK downloads automatically |
+| Windows x64 | **Yes — Milestone 2** | natively on a Windows PC (VS 2022 Community + Win SDK, both free); cannot be produced from WSL/Linux |
+| macOS | **No — hard blocker** | Chromium's macOS build requires a real Mac with Xcode; Apple's license forbids macOS on non-Apple hardware and no supported Linux cross-compile exists |
+| iOS | **No — same blocker** | iOS builds also require macOS + Xcode |
+
+If a used Mac ever joins the fleet, macOS/iOS open up; nothing free substitutes
+for it.
+
+### 11.4 Consolidated time estimates (honest, for 8 GB hardware)
+
+| Step | Unattended? | Realistic time |
+|---|---|---|
+| Audit ~25 machines (2 min each, you) | no | one evening |
+| Main host OS setup (Ubuntu install or WSL2) | mostly | 1–2 h + reboot |
+| Runner attach (§5) | no | ~15 min |
+| Build deps + toolchain download | **yes** | 1–2 h |
+| Source fetch `--no-history` (~40–60 GB) | **yes** | 2–6 h (bandwidth-bound) |
+| **First Linux build** | **yes — overnight** | **16–30 h (1–2 nights)** |
+| First Android APK after that | **yes** | +3–6 h |
+| First Windows EXE (M2, separate PC, incl. VS/SDK download) | **yes** | 1–2 days |
+| Incremental builds after the first | **yes** | 5–40 min |
+
+**Bottom line: ~3–5 elapsed days to a working Linux browser**, mostly
+unattended overnight runs; the Windows target adds ~2–3 days in parallel.
+The audit's CPU model refines these numbers before anything starts.
+
+### 11.5 Speed, features, and new technology — the honest plan
+
+* **Build speed** is already engineered for this hardware: pinned tag,
+  `--no-history` fetch, `symbol_level=1`/`blink_symbol_level=0`/
+  `v8_symbol_level=0` (no ThinLTO in dev builds), swap + swappiness tuning by
+  `prepare_own_host.sh`, strongest CPU as main host. Worker distribution stays
+  a phase-2 experiment (§7) — never promised.
+* **Browser speed** for release candidates comes later from
+  `is_official_build=true` (PGO + ThinLTO): slower builds, faster binary.
+  Every performance number goes into PERFORMANCE_BASELINE.md **only as
+  measured** — none are invented.
+* **Feature richness** keeps the existing Blackbox layer untouched; four
+  candidate technologies are staged for after the first green build, each with
+  an honest novelty check against Brave/Vivaldi/Edge before any "first" claim:
+  1. **Local-only AI assistant** — on-device model (WebGPU/ONNX class), zero
+     data leaves the machine, works offline; the repo's AI-adapter layer is the
+     integration point.
+  2. **Session Time Machine** — continuous snapshots of full browsing state
+     with point-in-time restore; most browsers only save/restore the last
+     session manually.
+  3. **Zero-knowledge sync on your own hardware** — the sync server runs on
+     your own PC, end-to-end encrypted, no vendor cloud.
+  4. **Privacy HUD** — live per-site tracker/fingerprint counter with
+     per-domain rules; the signals already exist in Chromium, the work is
+     surfacing + policy UI.
+* `chromium-build.yml` timeout raised 360 → 2880 min (48 h): the 6 h default
+  would kill a first cold build on 8 GB mid-link.
