@@ -1,0 +1,42 @@
+{
+  "$schema": "./manifest.schema.json",
+  "comment": "BLACKBOX pinned CEF distribution. The sha256 values are recorded by scripts/cef/fetch_cef.py --pin on the FIRST verified download of each artifact and must only change via a reviewed commit. Never ship from an unpinned artifact.",
+  "channel": "stable",
+  "released": "2026-12-02",
+  "cef_version": "158.0.7+g8900448+chromium-158.0.8127.108",
+  "chromium_version": "158.0.8127.108",
+  "cef_api_version": 15800,
+  "download_base_url": "https://cef-builds.spotifycdn.com",
+  "artifacts": {
+    "windows64": {
+      "filename": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_windows64.tar.bz2",
+      "sha256": null
+    },
+    "linux64": {
+      "filename": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_linux64.tar.bz2",
+      "sha256": null
+    },
+    "linuxarm64": {
+      "filename": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_linuxarm64.tar.bz2",
+      "sha256": null
+    },
+    "macosx64": {
+      "filename": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_macosx64.tar.bz2",
+      "sha256": null
+    },
+    "macosarm64": {
+      "filename": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_macosarm64.tar.bz2",
+      "sha256": null
+    }
+  },
+  "provenance": {
+    "source": "CEF Automated Builds (Spotify CDN) index page, read 2026-12-30",
+    "upstream_project": "https://github.com/chromiumembedded/cef",
+    "license": "BSD-3-Clause (CEF) + Chromium per-component licenses (see docs/architecture/BLACKBOX_CEF_ARCHITECTURE.md section 9)"
+  },
+  "rules": [
+    "A pin change is a standalone reviewed commit with rationale.",
+    "Production builds fail if sha256 is null (unpinned) or mismatched.",
+    "Security update SLA: adopt new CEF stable build within 72h CI-verified; actively-exploited Chromium CVEs within 7 days (see docs/architecture/BLACKBOX_CEF_ARCHITECTURE.md section 4)."
+  ]
+}
