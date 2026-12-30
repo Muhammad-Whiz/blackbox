@@ -1,0 +1,67 @@
+{
+  "comment": "BLACKBOX extension compatibility probe set. MV3 only (MV2 does not run on Chromium >= 138). Each probe represents a real-world extension category; verdicts are refreshed per CEF release against chrome://extensions-support.",
+  "probe_policy": "run all probes on every CEF upgrade; a regression in a probe verdict blocks the upgrade commit",
+  "probes": [
+    {
+      "id": "probe.dnr-basic",
+      "name": "declarativeNetRequest static rules (ad/tracker blocking pattern)",
+      "manifest_version": 3,
+      "path": "probes/dnr-basic",
+      "apis": ["chrome.declarativeNetRequest", "chrome.storage.local"],
+      "note": "core of the built-in blocker; must be SUPPORTED"
+    },
+    {
+      "id": "probe.tabs-basic",
+      "name": "tabs query/activate/create",
+      "manifest_version": 3,
+      "path": "probes/tabs-basic",
+      "apis": ["chrome.tabs"],
+      "note": "tab managers depend on this"
+    },
+    {
+      "id": "probe.storage-sync",
+      "name": "storage.local + storage.session",
+      "manifest_version": 3,
+      "path": "probes/storage",
+      "apis": ["chrome.storage.local", "chrome.storage.session"],
+      "note": "storage.session is MV3-only API surface"
+    },
+    {
+      "id": "probe.action-popup",
+      "name": "action popup page",
+      "manifest_version": 3,
+      "path": "probes/action-popup",
+      "apis": ["chrome.action"],
+      "note": "popup UX path"
+    },
+    {
+      "id": "probe.i18n",
+      "name": "i18n message localization",
+      "manifest_version": 3,
+      "path": "probes/i18n",
+      "apis": ["chrome.i18n"]
+    },
+    {
+      "id": "probe.alarms",
+      "name": "alarms + service worker lifecycle",
+      "manifest_version": 3,
+      "path": "probes/alarms",
+      "apis": ["chrome.alarms"]
+    },
+    {
+      "id": "probe.bookmarks",
+      "name": "bookmarks read/write",
+      "manifest_version": 3,
+      "path": "probes/bookmarks",
+      "apis": ["chrome.bookmarks"]
+    },
+    {
+      "id": "probe.identity",
+      "name": "identity/getAuthToken (expected UNSUPPORTED)",
+      "manifest_version": 3,
+      "path": "probes/identity",
+      "apis": ["chrome.identity"],
+      "note": "known CEF gap; documents the boundary honestly"
+    }
+  ]
+}
