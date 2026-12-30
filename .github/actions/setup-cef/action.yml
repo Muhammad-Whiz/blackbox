@@ -1,0 +1,43 @@
+name: Setup CEF distribution
+description: >
+  Fetch + hash-verify the pinned CEF binary distribution for a platform,
+  with runner cache. Fails the job on unpinned artifacts or hash mismatch.
+inputs:
+  platform:
+    description: "windows64 | linux64 | linuxarm64 | macosx64 | macosarm64"
+    required: true
+  out-dir:
+    description: "download/extract root"
+    required: false
+    default: build/cef
+outputs:
+  cef-root:
+    description: "Path to the extracted CEF distribution"
+    value: ${{ steps.fetch.outputs.cef-root }}
+runs:
+  using: composite
+  steps:
+    - name: Compute cache key from pin
+      id: key
+      shell: bash
+      run: |
+        PY="$(command -v python3 || command -v python)"
+        echo "key=cef-${{ inputs.platform }}-$( "$PY" -c "import json,hashlib;print(hashlib.sha256(json.dumps(json.load(open('engine/cef/cef_manifest.json')),sort_keys=True).encode()).hexdigest()[:16])" )" >> "$GITHUB_OUTPUT"
+
+    - name: Restore CEF cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ inputs.out-dir }}
+        key: ${{ steps.key.outputs.key }}
+
+    - name: Fetch + verify pinned CEF
+      id: fetch
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi
+        "$PY" scripts/cef/fetch_cef.py --platform "${{ inputs.platform }}" \
+          --out "${{ inputs.out-dir }}" --verify
+        EXTRACTED=$("$PY" -c "import json,pathlib;print(json.loads(pathlib.Path('${{ inputs.out-dir }}','cef-download.json').read_text())['extracted_path'])")
+        echo "cef-root=$EXTRACTED" >> "$GITHUB_OUTPUT"
+        echo "CEF root: $EXTRACTED"
